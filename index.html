@@ -1281,5 +1281,109 @@ document.addEventListener('keydown',e=>{
   else if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});
 });
 </script>
+<style>
+#ent{margin-left:auto;height:36px;padding:0 18px;border-radius:20px;border:1px solid var(--linea);background:none;color:var(--blanco);font:600 15px var(--body);cursor:pointer}
+#pg{position:fixed;inset:0;z-index:2000;background:var(--negro);display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:12px;padding:16px;height:100dvh;overflow:hidden}
+#pg[hidden]{display:none}
+#pg h1{margin:0;font:700 clamp(22px,4vw,40px) var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x button,.x input,.x select{font:600 14px var(--body);color:var(--blanco);background:var(--negro);border:1px solid var(--linea);border-radius:12px;padding:6px 10px;color-scheme:dark}
+.x button{cursor:pointer}.x button.v,.x .v{background:var(--verde);color:var(--negro)}
+.f{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#main{display:grid;grid-template-columns:1fr 340px;gap:12px;min-height:0}
+.box{border:1px solid var(--linea);border-radius:20px;padding:14px;min-height:0;overflow:hidden}
+#chat{display:flex;flex-direction:column;gap:8px}
+#msgs{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;overflow:hidden}
+.m{max-width:85%;padding:6px 10px;border-radius:14px;background:var(--verde-t);overflow-wrap:anywhere}.m.yo{align-self:flex-end;border:1px solid var(--verde)}
+dialog.x{background:var(--negro);color:var(--blanco);border:1px solid var(--linea);border-radius:20px;max-width:96vw}
+#ag{width:96vw;height:94dvh;overflow:hidden}#ag[open]{display:flex;flex-direction:column;gap:8px}
+#sem{flex:1;min-height:0;display:grid;grid-template-rows:repeat(7,1fr);gap:4px}
+.d{display:grid;grid-template-columns:96px 1fr;gap:4px;min-height:0}
+#sem .d button{padding:0;min-width:0;overflow:hidden;font-size:10px;border-radius:6px}
+.s{display:flex;gap:2px;min-width:0}.s button{flex:1}
+@media(max-width:720px){#main{grid-template-columns:1fr;grid-template-rows:1fr 1.4fr}}
+</style>
+<div id="pg" class="x" hidden></div>
+<dialog id="lg" class="x"><form method="dialog" class="f"><b>Ingresar o crear cuenta</b><input id="lu" placeholder="Nombre o empresa" required maxlength="40"><input id="lp" type="password" placeholder="Contraseña" required minlength="4"><button class="v" value="ok">Ingresar</button><button value="no" formnovalidate>Cerrar</button></form></dialog>
+<dialog id="ag" class="x"></dialog>
+<script>
+(()=>{
+const q=s=>document.querySelector(s),E=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let db={u:{}};try{db=JSON.parse(localStorage.hh_x)||db}catch(_){}
+const save=()=>{try{localStorage.hh_x=JSON.stringify(db)}catch(_){}};
+const slug=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'');
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+let me=db.yo,cur,op=0,cli='',day=new Date();
+const b=document.createElement('button');b.id='ent';b.type='button';q('#pub').before(b);
+const head=()=>b.textContent=me?'Mi página':'Ingresar';head();
+b.onclick=()=>me?location.hash=me:q('#lg').showModal();
+document.addEventListener('click',e=>{if(!me&&e.target.closest('#pub')){e.preventDefault();e.stopImmediatePropagation();q('#lg').showModal()}},true);
+q('#lg').onclose=async()=>{if(q('#lg').returnValue!=='ok')return;const n=q('#lu').value.trim(),k=slug(n);if(!k)return;
+ const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k+q('#lp').value)))].join('.');
+ q('#lp').value='';q('#lg').returnValue='';
+ if(db.u[k]&&db.u[k].h!==h)return alert('Contraseña incorrecta.');
+ db.u[k]=db.u[k]||{n,h,ops:['En alquiler','En venta','Proyecto'],auto:{2:'Hola, gracias por escribir.',3:'Sí, sigue disponible.'},chats:{},ag:[],off:[],wd:[0],lap:30,de:'09:00',a:'18:00'};
+ me=db.yo=k;save();head();location.hash=k};
+function page(){
+ cur=db.u[location.hash.slice(1)];const p=q('#pg');p.hidden=!cur;if(!cur)return;
+ const own=me===location.hash.slice(1),names=Object.keys(cur.chats);
+ if(own&&!cur.chats[cli])cli=names[0]||'';
+ const busca=[...document.querySelectorAll('.dd>button')].map(x=>x.textContent.trim()).join(', ');
+ p.innerHTML=`<div class="f"><h1 style="flex:1;min-width:0">${E(cur.n)}</h1><button data-a="home">Inicio</button>${own?'<button data-a="ag" class="v">Agenda</button><button data-a="out">Salir</button>':''}</div>
+ <div class="f"><button data-a="prev" aria-label="Anterior">&lt;</button><b>${E(cur.ops[op%cur.ops.length])}</b><button data-a="next" aria-label="Siguiente">&gt;</button>${own?'<button data-a="add">Añadir opción</button>':''}</div>
+ <div id="main"><section class="box"><h2>${E(cur.ops[op%cur.ops.length])}</h2><p>Tu búsqueda: ${E(busca||'sin filtros')}</p></section>
+ <aside class="box" id="chat"><b>Escríbenos aquí</b>${own?`<select id="who">${names.map(n=>`<option ${n===cli?'selected':''}>${E(n)}</option>`).join('')}</select>`:''}<div id="msgs"></div>
+ ${own?`<div class="f">${[2,3,4,5,6,7,8,9].map(i=>`<button data-k="${i}" title="${E(cur.auto[i]||'Vacío')}">${i}</button>`).join('')}<button data-a="edit">Editar automáticos</button></div>
+ <div class="f"><input id="fd" type="date" min="${iso(new Date())}" aria-label="Fecha"><input id="h1" type="time" aria-label="Desde"><input id="h2" type="time" aria-label="Hasta"><button data-a="prop">Proponer horario</button></div>`:''}
+ <div class="f"><input id="tx" placeholder="Mensaje" style="flex:1;min-width:0"><button class="v" data-a="send">Enviar</button></div></aside></div>`;
+ msgs();
+}
+function msgs(){q('#msgs').innerHTML=(cur.chats[cli]||[]).slice(-12).map((m,i,l)=>`<div class="m ${m.o===(me===location.hash.slice(1))?'yo':''}">${E(m.t)}${m.p&&!m.ok&&me!==location.hash.slice(1)?` <button data-ok="${cur.chats[cli].length-l.length+i}">Aceptar</button>`:''}${m.ok?' (agendado)':''}</div>`).join('')}
+function send(t,p){const own=me===location.hash.slice(1);if(!t)return;
+ if(!own&&!cli){cli=(prompt('¿Cuál es tu nombre?')||'').trim();if(!cli)return}
+ if(!cli)return alert('Aún no hay clientes que te hayan escrito.');
+ (cur.chats[cli]=cur.chats[cli]||[]).push({t,o:own,p});save();q('#tx').value='';msgs()}
+q('#pg').onclick=e=>{const t=e.target.closest('button');if(!t)return;const a=t.dataset.a;
+ if(t.dataset.k)return send(cur.auto[t.dataset.k]);
+ if(t.dataset.ok){const m=cur.chats[cli][t.dataset.ok];
+  if(cur.ag.some(x=>x.f===m.p.f&&m.p.i<x.z&&m.p.z>x.i))return alert('Ese horario ya está ocupado.');
+  m.ok=1;cur.ag.push({...m.p,c:cli});save();return msgs()}
+ if(a==='send')send(q('#tx').value.trim());
+ if(a==='prop'){const f=q('#fd').value,i=q('#h1').value,z=q('#h2').value;if(!f||!i||z<=i)return alert('Elige fecha y un rango válido.');send(`Propuesta: ${f}, de ${i} a ${z} (${tz})`,{f,i,z})}
+ if(a==='prev'||a==='next'){op=(op+(a==='next'?1:cur.ops.length-1))%cur.ops.length;page()}
+ if(a==='add'){const n=prompt('Nueva opción');if(n){cur.ops.push(n);save();page()}}
+ if(a==='edit'){const i=prompt('¿Qué número quieres editar? (2 a 9)');if(/^[2-9]$/.test(i)){const v=prompt('Mensaje '+i,cur.auto[i]||'');if(v!==null){cur.auto[i]=v;save();page()}}}
+ if(a==='home')location.hash='';
+ if(a==='out'){me=db.yo='';save();head();page()}
+ if(a==='ag'){agenda();q('#ag').showModal()}
+};
+q('#pg').onchange=e=>{if(e.target.id==='who'){cli=e.target.value;msgs()}};
+q('#pg').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='tx')send(e.target.value.trim())};
+document.addEventListener('keydown',e=>{if(cur&&me===location.hash.slice(1)&&/^[2-9]$/.test(e.key)&&!/INPUT|SELECT/.test(e.target.tagName)&&!q('#ag').open)send(cur.auto[e.key])});
+const min=s=>+s.slice(0,2)*60+ +s.slice(3),hm=n=>String(n/60|0).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+function agenda(){
+ const l=new Date(day);l.setDate(l.getDate()-(l.getDay()+6)%7);
+ const y=new Date().getFullYear(),c=cur;
+ let h=`<div class="f"><button data-g="-7">&lt;</button><input type="date" id="ir" value="${iso(day)}" min="${y}-01-01" max="${y+1}-12-31"><button data-g="7">&gt;</button>
+ <label>Lapso <select id="lap">${[15,20,30,45,60].map(n=>`<option ${n==c.lap?'selected':''}>${n}</option>`).join('')}</select> min</label>
+ <label>De <input type="time" id="de" value="${c.de}"></label><label>a <input type="time" id="a" value="${c.a}"></label><button data-g="x">Cerrar</button></div>
+ <div class="f">No atiendo: ${['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].map((n,i)=>`<button data-w="${i}" class="${c.wd.includes(i)?'v':''}">${n}</button>`).join('')}<label>Cerrar del <input type="date" id="c1"></label><label>al <input type="date" id="c2"></label><button data-g="c">Cerrar fechas</button></div>
+ <small>Zona horaria: ${E(tz)}. Toca el nombre de un día para cerrarlo o abrirlo.</small><div id="sem">`;
+ for(let i=0;i<7;i++){const d=new Date(l);d.setDate(l.getDate()+i);const f=iso(d),off=c.off.includes(f)||c.wd.includes(d.getDay());
+  let s='';if(!off)for(let m=min(c.de);m+ +c.lap<=min(c.a);m+=+c.lap){const r=c.ag.find(x=>x.f===f&&min(x.i)<m+ +c.lap&&min(x.z)>m);s+=`<button class="${r?'v':''}" title="${hm(m)} ${r?E(r.c):'libre'}">${r?E(r.c):hm(m)}</button>`}
+  h+=`<div class="d"><button data-f="${f}">${d.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'})}</button><div class="s">${s||'Cerrado'}</div></div>`}
+ q('#ag').innerHTML=h+'</div>';
+}
+q('#ag').onclick=e=>{const t=e.target.closest('button');if(!t)return;const{g,w,f}=t.dataset,c=cur;
+ if(g==='x')return q('#ag').close();
+ if(g==='c'){let d=q('#c1').value;const z=q('#c2').value||d;if(!d)return;for(;d<=z;){if(!c.off.includes(d))c.off.push(d);const n=new Date(d+'T12:00');n.setDate(n.getDate()+1);d=iso(n)}}
+ else if(g){const n=new Date(day);n.setDate(n.getDate()+ +g);const y=new Date().getFullYear();if(n.getFullYear()>=y&&n.getFullYear()<=y+1)day=n}
+ if(w)c.wd=c.wd.includes(+w)?c.wd.filter(x=>x!=w):[...c.wd,+w];
+ if(f)c.off=c.off.includes(f)?c.off.filter(x=>x!==f):[...c.off,f];
+ save();agenda()};
+q('#ag').onchange=e=>{const{id,value}=e.target;if(!value||id[0]==='c')return;if(id==='ir')day=new Date(value+'T12:00');else cur[id]=value;save();agenda()};
+addEventListener('hashchange',()=>{op=0;cli='';page()});page();
+})();
+</script>
 </body>
 </html>
