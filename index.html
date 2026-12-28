@@ -122,7 +122,8 @@ NOTAS DEL ARCHIVO (todas las notas van aquí arriba)
 
 22. CUENTAS Y PANEL (bloque al final del archivo, antes de </body>): botón Ingresar (#ent) a la derecha de Publicar; ventana de ingreso (#lg); aviso dentro de Publicar (#pf-in), sin sesión no se envía;
    personalizar página (#su); panel "Hoy", solo para quien publica (panel()); página propia en la dirección #nombre (page()); chat interno con automáticos 2 al 9; agenda (#ag, agenda()).
-   PRUEBA: cuentas, chats y agenda se guardan solo en este navegador (localStorage hh_x). Falta conectarlos a Supabase, igual que el ingreso con Google (símbolo: google-g.png).
+   INGRESO: real, con Supabase Auth (enlace al correo y Google; símbolo: google-g.png). Solo quien busca no necesita cuenta.
+   PRUEBA: páginas, chats y agenda aún se guardan en este navegador (localStorage hh_x). Falta que la función publicar verifique la sesión.
 
 23. MODO OSCURO (es la intención de toda la web): al mejorar o añadir código, todo se hace en modo oscuro con los 3 colores de la nota 2: fondo negro #1a1a1a,
    texto blanco #e8fded y acentos verde #14eb4a. Nada de fondos blancos ni colores nuevos, también en ventanas, tarjetas y paneles.
@@ -1292,6 +1293,7 @@ document.addEventListener('keydown',e=>{
   else if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});
 });
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 #ent{padding:0 18px}
 #pg{position:fixed;inset:0;z-index:2000;background:var(--negro);display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:12px;padding:16px;height:100dvh;overflow:hidden}
@@ -1346,7 +1348,6 @@ dialog.x{background:var(--negro);color:var(--blanco);border:1px solid var(--line
 <p><span id="lq">No tienes cuenta?</span> <button type="button" id="lm">Crear una cuenta</button></p>
 <h2 id="lt">Iniciar sesión</h2>
 <input id="lu" type="email" placeholder="Ingresa tu e-mail" aria-label="E-mail" required maxlength="80">
-<input id="lp" type="password" placeholder="Contraseña" aria-label="Contraseña" minlength="4" hidden>
 <p id="le" role="alert"></p>
 <button class="k">Continuar</button>
 <div class="o">O</div>
@@ -1370,19 +1371,26 @@ b.onclick=()=>me?location.hash=me:q('#lg').showModal();
 q('#pf-in').onclick=()=>q('#lg').showModal();
 document.addEventListener('submit',e=>{if(!me&&e.target.id==='pf'){e.preventDefault();e.stopImmediatePropagation();q('#lg').showModal()}},true);
 let nueva=false;
-const paso=(n)=>{nueva=n;q('#lt').textContent=n?'Crear cuenta':'Iniciar sesión';q('#lq').textContent=n?'Ya tienes cuenta?':'No tienes cuenta?';q('#lm').textContent=n?'Iniciar sesión':'Crear una cuenta';q('#le').textContent='';q('#lp').hidden=true;q('#lp').required=false;q('#lp').value=''};
+const sb=window.supabase&&supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce'}});
+const vuelve=location.origin+location.pathname,venia=location.search.includes('code=');
+const aviso=t=>q('#le').textContent=t;
+const paso=n=>{nueva=n;q('#lt').textContent=n?'Crear cuenta':'Iniciar sesión';q('#lq').textContent=n?'Ya tienes cuenta?':'No tienes cuenta?';q('#lm').textContent=n?'Iniciar sesión':'Crear una cuenta';aviso('')};
 q('#lm').onclick=()=>paso(!nueva);
 q('#lx').onclick=()=>q('#lg').close();
-q('#lu').oninput=()=>paso(nueva);
 q('#lg').onclose=()=>{q('#lf').reset();paso(false)};
-q('#lgg').onclick=()=>q('#le').textContent='Google estará disponible al conectar la web con Supabase.';
-q('#lf').onsubmit=async e=>{e.preventDefault();const p=q('#lp'),mail=q('#lu').value.trim().toLowerCase(),err=t=>q('#le').textContent=t;
- let k=Object.keys(db.u).find(x=>db.u[x].mail===mail);
- if(p.hidden){if(nueva&&k)return err('Ese e-mail ya tiene cuenta.');if(!nueva&&!k)return err('No hay una cuenta con ese e-mail.');p.hidden=false;p.required=true;err('');return p.focus()}
- const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(mail+p.value)))].join('.');
- if(!nueva&&db.u[k].h!==h)return err('Contraseña incorrecta.');
- if(nueva){const n=mail.split('@')[0],base=slug(n)||'usuario';k=base;for(let i=2;db.u[k];i++)k=base+i;db.u[k]={n,mail,h,ops:['En alquiler','En venta','Proyecto'],auto:{2:'Hola, gracias por escribir.',3:'Sí, sigue disponible.'},chats:{},ag:[],off:[],wd:[0],lap:30,de:'09:00',a:'18:00'}}
- me=db.yo=k;save();head();q('#lg').close();location.hash=k;page()};
+q('#lgg').onclick=async()=>{if(!sb)return aviso('No se pudo cargar el ingreso. Recarga la página.');
+ const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:vuelve}});if(error)aviso('No se pudo abrir Google.')};
+q('#lf').onsubmit=async e=>{e.preventDefault();if(!sb)return aviso('No se pudo cargar el ingreso. Recarga la página.');
+ aviso('Enviando...');
+ const{error}=await sb.auth.signInWithOtp({email:q('#lu').value.trim(),options:{emailRedirectTo:vuelve}});
+ aviso(error?(error.status===429?'Demasiados intentos. Espera un momento.':'No se pudo enviar el correo.'):'Revisa tu correo y abre el enlace en este mismo navegador.')};
+function sesion(u){
+ if(!u){if(me){me=db.yo='';save();head();page()}return}
+ const mail=u.email.toLowerCase();let k=Object.keys(db.u).find(x=>db.u[x].mail===mail);
+ if(!k){const n=mail.split('@')[0],base=slug(n)||'usuario';k=base;for(let i=2;db.u[k];i++)k=base+i;db.u[k]={n,mail,ops:['En alquiler','En venta','Proyecto'],auto:{2:'Hola, gracias por escribir.',3:'Sí, sigue disponible.'},chats:{},ag:[],off:[],wd:[0],lap:30,de:'09:00',a:'18:00'}}
+ const nuevo=me!==k;me=db.yo=k;save();head();if(q('#lg').open)q('#lg').close();if(nuevo)page()}
+if(sb)sb.auth.onAuthStateChange((ev,x)=>{sesion(x&&x.user);if(venia&&ev==='INITIAL_SESSION'&&x)history.replaceState(null,'',vuelve+location.hash)});
+else{me=db.yo='';head()}
 let view='hoy';
 const ago=d=>{const m=(Date.now()-d)/6e4|0;return m<1?'ahora':m<60?'hace '+m+' min':m<1440?'hace '+(m/60|0)+' h':'hace '+(m/1440|0)+' d'};
 const tag=n=>(cur.ej||[]).includes(n)?' <small>Ejemplo</small>':'';
@@ -1415,6 +1423,7 @@ function page(){
  cur=db.u[location.hash.slice(1)];const p=q('#pg');p.hidden=!cur;if(!cur)return;
  const own=me===location.hash.slice(1),names=Object.keys(cur.chats);p.classList.remove('dash');
  if(own&&view==='hoy')return panel();
+ if(!own)cli=me?db.u[me].n:'';
  if(own&&!cur.chats[cli])cli=names[0]||'';
  const busca=[...document.querySelectorAll('.dd>button')].map(x=>x.textContent.trim()).join(', ');
  p.innerHTML=`<div class="f">${cur.logo?`<img src="${cur.logo}" alt="">`:''}<h1 style="flex:1;min-width:0">${E(cur.n)}</h1><button data-a="home">Inicio</button>${own?'<button data-a="hoy">Volver a Hoy</button><button data-a="ag" class="v">Agenda</button><button data-a="out">Salir</button>':''}</div>
@@ -1428,7 +1437,8 @@ function page(){
 }
 function msgs(){q('#msgs').innerHTML=(cur.chats[cli]||[]).slice(-12).map((m,i,l)=>`<div class="m ${m.o===(me===location.hash.slice(1))?'yo':''}">${E(m.t)}${m.p&&!m.ok&&me!==location.hash.slice(1)?` <button data-ok="${cur.chats[cli].length-l.length+i}">Aceptar</button>`:''}${m.ok?' (agendado)':''}</div>`).join('')}
 function send(t,p){const own=me===location.hash.slice(1);if(!t)return;
- if(!own&&!cli){cli=(prompt('Cuál es tu nombre?')||'').trim();if(!cli)return}
+ if(!me)return q('#lg').showModal();
+ if(!own)cli=db.u[me].n;
  if(!cli)return alert('Aún no hay clientes que te hayan escrito.');
  (cur.chats[cli]=cur.chats[cli]||[]).push({t,o:own,p,d:Date.now()});save();q('#tx').value='';msgs()}
 q('#pg').onclick=e=>{const t=e.target.closest('button');if(!t)return;const a=t.dataset.a;
@@ -1447,7 +1457,7 @@ q('#pg').onclick=e=>{const t=e.target.closest('button');if(!t)return;const a=t.d
  if(a==='add'){const n=prompt('Nueva opción');if(n){cur.ops.push(n);save();page()}}
  if(a==='edit'){const i=prompt('Qué número quieres editar? (2 a 9)');if(/^[2-9]$/.test(i)){const v=prompt('Mensaje '+i,cur.auto[i]||'');if(v!==null){cur.auto[i]=v;save();page()}}}
  if(a==='home')location.hash='';
- if(a==='out'){me=db.yo='';save();head();page()}
+ if(a==='out'){sb&&sb.auth.signOut();me=db.yo='';save();head();page()}
  if(a==='ag'){agenda();q('#ag').showModal()}
 };
 q('#pg').onchange=e=>{if(e.target.id==='who'){cli=e.target.value;msgs()}};
