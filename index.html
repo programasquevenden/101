@@ -123,6 +123,10 @@ NOTAS DEL ARCHIVO (todas las notas van aquí arriba)
 22. CUENTAS Y PANEL (bloque al final del archivo, antes de </body>): botón Ingresar (#ent) a la derecha de Publicar; ventana de ingreso (#lg); aviso dentro de Publicar (#pf-in), sin sesión no se envía;
    personalizar página (#su); panel "Hoy", solo para quien publica (panel()); página propia en la dirección #nombre (page()); chat interno con automáticos 2 al 9; agenda (#ag, agenda()).
    PRUEBA: cuentas, chats y agenda se guardan solo en este navegador (localStorage hh_x). Falta conectarlos a Supabase, igual que el ingreso con Google (símbolo: google-g.png).
+
+23. MODO OSCURO (es la intención de toda la web): al mejorar o añadir código, todo se hace en modo oscuro con los 3 colores de la nota 2: fondo negro #1a1a1a,
+   texto blanco #e8fded y acentos verde #14eb4a. Nada de fondos blancos ni colores nuevos, también en ventanas, tarjetas y paneles.
+   Los estilos nuevos no deben usar nombres genéricos sueltos (.card, .row, .box): se limitan a su propia ventana para no cambiar las tarjetas existentes.
 -->
 <html lang="es">
 <head>
@@ -1295,32 +1299,32 @@ document.addEventListener('keydown',e=>{
 #pg h1{margin:0;font:700 clamp(22px,4vw,40px) var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .x button,.x input,.x select{font:600 14px var(--body);color:var(--blanco);background:var(--negro);border:1px solid var(--linea);border-radius:12px;padding:6px 10px;color-scheme:dark}
 .x button{cursor:pointer}.x button.v,.x .v{background:var(--verde);color:var(--negro)}
-.f{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#pg .f,#ag .f{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #main{display:grid;grid-template-columns:1fr 340px;gap:12px;min-height:0}
-.box{border:1px solid var(--linea);border-radius:20px;padding:14px;min-height:0;overflow:hidden}
+#pg .box{border:1px solid var(--linea);border-radius:20px;padding:14px;min-height:0;overflow:hidden}
 #chat{display:flex;flex-direction:column;gap:8px}
 #msgs{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;overflow:hidden}
-.m{max-width:85%;padding:6px 10px;border-radius:14px;background:var(--verde-t);overflow-wrap:anywhere}.m.yo{align-self:flex-end;border:1px solid var(--verde)}
+#pg .m{max-width:85%;padding:6px 10px;border-radius:14px;background:var(--verde-t);overflow-wrap:anywhere}#pg .m.yo{align-self:flex-end;border:1px solid var(--verde)}
 dialog.x{background:var(--negro);color:var(--blanco);border:1px solid var(--linea);border-radius:20px;max-width:96vw}
 #ag{width:96vw;height:94dvh;overflow:hidden}#ag[open]{display:flex;flex-direction:column;gap:8px}
 #sem{flex:1;min-height:0;display:grid;grid-template-rows:repeat(7,1fr);gap:4px}
-.d{display:grid;grid-template-columns:96px 1fr;gap:4px;min-height:0}
+#ag .d{display:grid;grid-template-columns:96px 1fr;gap:4px;min-height:0}
 #sem .d button{padding:0;min-width:0;overflow:hidden;font-size:10px;border-radius:6px}
-.s{display:flex;gap:2px;min-width:0}.s button{flex:1}
+#ag .s{display:flex;gap:2px;min-width:0}#ag .s button{flex:1}
 #pg img{width:40px;height:40px;border-radius:10px}
-#pg.dash{grid-template:minmax(0,1fr)/230px minmax(0,1fr);padding:0;gap:0;background:#f5f4f2;color:#141414;color-scheme:light}
-.dash nav{background:#141414;color:#fff;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden}
-.dash nav>button{border:0;text-align:left}.dash nav .on{background:#2a2a2a}
+#pg.dash{grid-template:minmax(0,1fr)/230px minmax(0,1fr);padding:0;gap:0;background:var(--negro);color:var(--blanco);color-scheme:dark}
+.dash nav{background:var(--negro);color:var(--blanco);padding:14px;display:flex;flex-direction:column;gap:8px;min-height:0;border-right:1px solid var(--linea);overflow:hidden}
+.dash nav>button{border:0;text-align:left}.dash nav .on{background:var(--verde-t)}
 .dash main{padding:20px 4vw;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;overflow:hidden}.dash h1{font-size:24px}
-.card{background:#fff;border:1px solid #e4e2de;border-radius:12px;padding:10px 16px}
-.dash main button,#su button{color:#141414;background:#fff;border-color:#ddd}
-.dash main .k,#su .k{background:#141414;color:#fff}
+.dash .card{background:var(--negro);border:1px solid var(--linea);border-radius:12px;padding:10px 16px}
+.dash main button,#su button{color:var(--blanco);background:var(--negro);border-color:var(--linea)}
+.dash main .k,#su .k{background:var(--verde);color:var(--negro)}
 .dash main .row{display:grid;grid-template-columns:1fr 2fr auto;gap:10px;width:100%;border:0;text-align:left;padding:8px 0}
-.row em{font-style:normal;color:#8a5a12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#su{background:#f5f4f2;color:#141414;border:0;border-radius:14px;width:min(560px,94vw);color-scheme:light}
+.dash .row em{font-style:normal;color:var(--verde);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#su{background:var(--negro);color:var(--blanco);border:1px solid var(--linea);border-radius:14px;width:min(560px,94vw);color-scheme:dark}
 #su form{display:grid;gap:18px;justify-items:start;font:500 15px var(--body)}#su label:first-child,#su #sn{width:100%}
-#su #sn,#su #sl{display:block;margin-top:6px;padding:10px;border:1px solid #ddd;border-radius:8px;background:#fff;font:inherit}
-#su button{padding:10px 24px;border:1px solid #ddd;border-radius:8px;cursor:pointer;font:600 15px var(--body)}
+#su #sn,#su #sl{display:block;margin-top:6px;padding:10px;border:1px solid var(--linea);border-radius:8px;background:var(--negro);color:var(--blanco);font:inherit}
+#su button{padding:10px 24px;border:1px solid var(--linea);border-radius:8px;cursor:pointer;font:600 15px var(--body)}
 #lg{width:min(500px,94vw);border:1px solid var(--linea);border-radius:20px;padding:28px;background:var(--negro);color:var(--blanco);color-scheme:dark}
 #lg::backdrop{background:rgba(26,26,26,.82)}
 #lg form{display:flex;flex-direction:column;gap:14px;font:500 16px var(--body)}#lg p,#lg h2{margin:0}
@@ -1332,7 +1336,7 @@ dialog.x{background:var(--negro);color:var(--blanco);border:1px solid var(--line
 #pub{padding-left:11px}
 #pf-in{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 20px;padding:10px;border:1px solid var(--verde);border-radius:14px;background:var(--verde-t);color:var(--verde);font:700 15px var(--body);cursor:pointer}#pf-in[hidden]{display:none}
 #le{color:#ff8a8a;font-size:14px}#le:empty{display:none}
-.o{display:flex;align-items:center;gap:14px}.o::before,.o::after{content:"";flex:1;border-top:1px solid var(--linea)}
+#lg .o{display:flex;align-items:center;gap:14px}#lg .o::before,#lg .o::after{content:"";flex:1;border-top:1px solid var(--linea)}
 @media(max-width:720px){#pg.dash{grid-template:auto minmax(0,1fr)/1fr}.dash nav{flex-direction:row;flex-wrap:wrap}
 #main{grid-template-columns:1fr;grid-template-rows:1fr 1.4fr}}
 </style>
