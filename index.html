@@ -117,6 +117,12 @@ NOTAS DEL ARCHIVO (todas las notas van aquí arriba)
 18. ESTADOS UNIDOS COMO "US": tanto en la lista de sugerencias como en la casilla al elegir, Estados Unidos aparece como "US, Estado, Capital" (el texto sale de `label` en `FILAS`). Se encuentra escribiendo US, United States o Estados Unidos; para el orden alfabético se sigue usando "United States" (`ord`), así que escribir "U" muestra primero sus opciones.
 19. (REEMPLAZADA POR LA NOTA 20: ya no hay autocompletado ni casilla de dirección) DIRECCIÓN EXACTA AL PUBLICAR: en el formulario, Dirección tiene autocompletado (Photon, OpenStreetMap; no Nominatim, que prohíbe autocompletar). Salen hasta 5 lugares reales de los 22 países (calles, edificios, locales; no ciudades ni distritos) y solo se puede enviar eligiendo uno. Ver la nota 20 para Zona, Dirección y el punto que se guarda. Esto reemplaza lo que decían las notas 9 y 15 sobre ubicar con Nominatim al enviar (ya no se usa: no hay "centro de la zona" como plan B). Photon público tiene límites de uso; con mucho tráfico conviene un proveedor con clave. La revisión del país en el servidor está en revision-pais-funcion-publicar.ts (hay que pegarla en la función "publicar" de Supabase). (Actualizado en la nota 20.)
 20. UBICACIÓN Y MAPA AL PUBLICAR: la casilla se llama Ubicación (antes Zona) y va primero; usa el mismo buscador de Ubicación (País, Estado, Ciudad; se comparte con `window.HH_UB`). Al elegirla, el teléfono cambia solo al código de ese país (mapa `NOMTEL`; la persona todavía puede cambiarlo) y el mapa (el mismo de la página, sin propiedades) se ve siempre: sin ubicación elegida muestra solo el aviso "No hay propiedades con estos filtros."; al elegirla se encuadra en ella y dibuja su borde. No hay casilla de Dirección: la persona toca en el mapa el lugar de su propiedad, y solo se acepta dentro de la ubicación elegida (su borde si Nominatim lo dio; si no, su caja). Ese punto es el que se guarda (lat/lng). El texto `dir` del anuncio se saca al enviar de la calle más cercana a ese punto (`nombreDe`, Nominatim reverse); si no responde en 5 s queda "Ubicación marcada en el mapa, <ciudad>". El mapita tiene arriba del + un botón para agrandarlo (no es pantalla completa: solo lo deja casi del tamaño de la pantalla para marcar mejor el lugar); su icono, el + , el − y el texto de OpenStreetMap de ese mapita son color 2 y pasan todos a color 3 mientras está grande (el mapa principal no cambia: sigue en color 2). Grande, la rueda del mouse hace zoom y arrastrar mueve el mapa, sin desplazar la página; Esc o el mismo botón lo reducen. En la tabla, `zona` guarda el texto elegido (ej.: Perú, Junín, Huancayo).
+
+21. SIGNOS: se escribe al modo inglés, sin signos de apertura de pregunta ni de exclamación; solo el de cierre (Ya tienes cuenta?). Vale para todo texto nuevo.
+
+22. CUENTAS Y PANEL (bloque al final del archivo, antes de </body>): botón Ingresar (#ent) a la derecha de Publicar; ventana de ingreso (#lg); aviso dentro de Publicar (#pf-in), sin sesión no se envía;
+   personalizar página (#su); panel "Hoy", solo para quien publica (panel()); página propia en la dirección #nombre (page()); chat interno con automáticos 2 al 9; agenda (#ag, agenda()).
+   PRUEBA: cuentas, chats y agenda se guardan solo en este navegador (localStorage hh_x). Falta conectarlos a Supabase, igual que el ingreso con Google (símbolo: google-g.png).
 -->
 <html lang="es">
 <head>
@@ -350,7 +356,7 @@ html.mg-on,html.mg-on body{overflow:hidden} /* Ver mapa: sin barra de desplazami
 .vm svg{width:20px;height:20px}
 
 /* Publicar: botón de la cabecera y formulario (ventana modal) */
-.pub{display:inline-flex;align-items:center;gap:10px;height:36px;padding:0 18px 0 20px;cursor:pointer;border:0;border-radius:20px;corner-shape:squircle;background:var(--verde);color:var(--negro);font:700 16px var(--body)}
+.pub{justify-content:center;display:inline-flex;align-items:center;gap:10px;height:36px;padding:0 18px 0 20px;cursor:pointer;border:0;border-radius:20px;corner-shape:squircle;background:var(--verde);color:var(--negro);font:700 16px var(--body)}
 .pub svg{width:18px;height:18px}
 .pub:hover{filter:brightness(1.08)}
 dialog#dlg{width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);padding:0;margin:auto;overflow:auto;overscroll-behavior:contain;background:var(--negro);color:var(--blanco);border:1px solid var(--linea);border-radius:28px;corner-shape:squircle}
@@ -432,7 +438,7 @@ textarea.pf-i{height:92px;padding:10px 14px;resize:vertical;font-family:var(--bo
 <header class="top">
   <div class="wrap">
     <a href="#" class="logo" aria-label="Hogar Hogareña, inicio"><svg width="46" height="37" aria-hidden="true" viewBox="0 0 360 290" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="#14eb4a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="17" d="M16 112 162 20 312 112"/><path d="M56 124V261H240M274 124V215"/><rect x="70" y="136" width="88" height="82"/><path d="M114 136V218M70 177H158"/><path d="M190 261V136H254V261"/></g><path fill="#14eb4a" d="M236 276C228 270 230 258 240 254C238 244 248 234 260 236C262 218 270 206 288 206C304 206 312 218 310 230C324 226 338 236 336 248C348 252 350 268 340 274C336 278 332 278 326 278Z"/></svg>Hogar Hogareña</a>
-    <button class="pub" id="pub" type="button" aria-haspopup="dialog">Publicar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="pub" id="pub" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Publicar</button>
   </div>
 </header>
 
@@ -505,6 +511,7 @@ textarea.pf-i{height:92px;padding:10px 14px;resize:vertical;font-family:var(--bo
       <h2 id="dlg-t">Publicar propiedad</h2>
       <button class="pf-x" id="pf-x" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
+    <button type="button" id="pf-in">IMPORTANTE: primero debes ingresar <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5M3 12h11M10 8l4 4-4 4"/></svg></button>
     <p class="pf-nota">Tu anuncio se revisa antes de mostrarse en la página.</p>
     <div class="pf-seg" role="radiogroup" aria-label="Operación">
       <label><input type="radio" name="op" value="alquiler" checked><span>En alquiler</span></label>
@@ -1095,7 +1102,7 @@ $('#list').addEventListener('pointerout',e=>{const c=e.target.closest('.card');i
   // nombre con el que cada país aparece en el selector del teléfono
   const NOMTEL={AR:'Argentina',BZ:'Belice',BO:'Bolivia',BR:'Brasil',CA:'Canada',CL:'Chile',CO:'Colombia',CR:'Costa Rica',EC:'Ecuador',SV:'El Salvador',US:'USA',GT:'Guatemala',HN:'Honduras',MX:'México',NI:'Nicaragua',PA:'Panamá',PY:'Paraguay',PE:'Perú',PR:'Puerto Rico',DO:'República Dominicana',UY:'Uruguay',VE:'Venezuela'};
   const mensaje=t=>{const m=document.createElement('p');m.className='msg';m.textContent=t;return m};
-  // ¿el punto (x=lng, y=lat) cae dentro del borde de la ubicación? (polígono o multipolígono GeoJSON, con huecos)
+  // el punto (x=lng, y=lat) cae dentro del borde de la ubicación? (polígono o multipolígono GeoJSON, con huecos)
   const enAnillo=(x,y,r)=>{let d=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)d=!d}return d};
   const enPol=(x,y,p)=>enAnillo(x,y,p[0])&&!p.slice(1).some(h=>enAnillo(x,y,h));
   const enBorde=(x,y,g)=>g.type==='Polygon'?enPol(x,y,g.coordinates):g.coordinates.some(p=>enPol(x,y,p));
@@ -1247,7 +1254,7 @@ $('#list').addEventListener('pointerout',e=>{const c=e.target.closest('.card');i
       }
       try{localStorage.setItem('hh_ult',String(Date.now()))}catch(_){}
       f.reset();limpiarZona();pintarTipos();fotos.forEach(x=>URL.revokeObjectURL(x.url));fotos=[];pintarFotos();
-      say('¡Listo! Recibimos tu anuncio. Se mostrará cuando lo aprobemos.');
+      say('Listo! Recibimos tu anuncio. Se mostrará cuando lo aprobemos.');
     }catch(err){console.error(err);say('No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.')}
     send.disabled=false;
   });
@@ -1282,7 +1289,7 @@ document.addEventListener('keydown',e=>{
 });
 </script>
 <style>
-#ent{margin-left:auto;height:36px;padding:0 18px;border-radius:20px;border:1px solid var(--linea);background:none;color:var(--blanco);font:600 15px var(--body);cursor:pointer}
+#ent{padding:0 18px}
 #pg{position:fixed;inset:0;z-index:2000;background:var(--negro);display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:12px;padding:16px;height:100dvh;overflow:hidden}
 #pg[hidden]{display:none}
 #pg h1{margin:0;font:700 clamp(22px,4vw,40px) var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1300,11 +1307,49 @@ dialog.x{background:var(--negro);color:var(--blanco);border:1px solid var(--line
 .d{display:grid;grid-template-columns:96px 1fr;gap:4px;min-height:0}
 #sem .d button{padding:0;min-width:0;overflow:hidden;font-size:10px;border-radius:6px}
 .s{display:flex;gap:2px;min-width:0}.s button{flex:1}
-@media(max-width:720px){#main{grid-template-columns:1fr;grid-template-rows:1fr 1.4fr}}
+#pg img{width:40px;height:40px;border-radius:10px}
+#pg.dash{grid-template:minmax(0,1fr)/230px minmax(0,1fr);padding:0;gap:0;background:#f5f4f2;color:#141414;color-scheme:light}
+.dash nav{background:#141414;color:#fff;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden}
+.dash nav>button{border:0;text-align:left}.dash nav .on{background:#2a2a2a}
+.dash main{padding:20px 4vw;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;overflow:hidden}.dash h1{font-size:24px}
+.card{background:#fff;border:1px solid #e4e2de;border-radius:12px;padding:10px 16px}
+.dash main button,#su button{color:#141414;background:#fff;border-color:#ddd}
+.dash main .k,#su .k{background:#141414;color:#fff}
+.dash main .row{display:grid;grid-template-columns:1fr 2fr auto;gap:10px;width:100%;border:0;text-align:left;padding:8px 0}
+.row em{font-style:normal;color:#8a5a12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#su{background:#f5f4f2;color:#141414;border:0;border-radius:14px;width:min(560px,94vw);color-scheme:light}
+#su form{display:grid;gap:18px;justify-items:start;font:500 15px var(--body)}#su label:first-child,#su #sn{width:100%}
+#su #sn,#su #sl{display:block;margin-top:6px;padding:10px;border:1px solid #ddd;border-radius:8px;background:#fff;font:inherit}
+#su button{padding:10px 24px;border:1px solid #ddd;border-radius:8px;cursor:pointer;font:600 15px var(--body)}
+#lg{width:min(500px,94vw);border:1px solid var(--linea);border-radius:20px;padding:28px;background:var(--negro);color:var(--blanco);color-scheme:dark}
+#lg::backdrop{background:rgba(26,26,26,.82)}
+#lg form{display:flex;flex-direction:column;gap:14px;font:500 16px var(--body)}#lg p,#lg h2{margin:0}
+#lg input{height:56px;padding:0 14px;border:1px solid var(--linea);border-radius:14px;background:var(--negro);color:var(--blanco);font:inherit}#lg [hidden]{display:none}
+#lg button{height:56px;border:1px solid var(--linea);border-radius:20px;background:var(--negro);color:var(--blanco);font:600 16px var(--body);cursor:pointer}
+#lg .k{background:var(--verde);border-color:var(--verde);color:var(--negro)}
+#lg #lgg{display:flex;align-items:center;justify-content:center;gap:12px}#lgg img{width:24px;height:24px}
+#lg #lx,#lg #lm{height:auto;border:0;padding:0}#lg #lx{align-self:flex-end;width:36px;height:36px;border:1px solid var(--linea);border-radius:14px;color:var(--blanco)}#lg #lx:hover{border-color:var(--verde)}#lg #lm{color:var(--verde);text-decoration:underline}
+#pub{padding-left:11px}
+#pf-in{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 20px;padding:10px;border:1px solid var(--verde);border-radius:14px;background:var(--verde-t);color:var(--verde);font:700 15px var(--body);cursor:pointer}#pf-in[hidden]{display:none}
+#le{color:#ff8a8a;font-size:14px}#le:empty{display:none}
+.o{display:flex;align-items:center;gap:14px}.o::before,.o::after{content:"";flex:1;border-top:1px solid var(--linea)}
+@media(max-width:720px){#pg.dash{grid-template:auto minmax(0,1fr)/1fr}.dash nav{flex-direction:row;flex-wrap:wrap}
+#main{grid-template-columns:1fr;grid-template-rows:1fr 1.4fr}}
 </style>
 <div id="pg" class="x" hidden></div>
-<dialog id="lg" class="x"><form method="dialog" class="f"><b>Ingresar o crear cuenta</b><input id="lu" placeholder="Nombre o empresa" required maxlength="40"><input id="lp" type="password" placeholder="Contraseña" required minlength="4"><button class="v" value="ok">Ingresar</button><button value="no" formnovalidate>Cerrar</button></form></dialog>
+<dialog id="lg"><form id="lf">
+<button type="button" id="lx" class="pf-x" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<p><span id="lq">No tienes cuenta?</span> <button type="button" id="lm">Crear una cuenta</button></p>
+<h2 id="lt">Iniciar sesión</h2>
+<input id="lu" type="email" placeholder="Ingresa tu e-mail" aria-label="E-mail" required maxlength="80">
+<input id="lp" type="password" placeholder="Contraseña" aria-label="Contraseña" minlength="4" hidden>
+<p id="le" role="alert"></p>
+<button class="k">Continuar</button>
+<div class="o">O</div>
+<button type="button" id="lgg"><img src="google-g.png" alt="" onerror="this.remove()">Continuar con Google</button>
+</form></dialog>
 <dialog id="ag" class="x"></dialog>
+<dialog id="su"><form method="dialog"><label>Cómo se llama?<input id="sn" maxlength="40" placeholder="El nombre que verán tus clientes"></label><label>Logo (opcional)<input id="sl" type="file" accept="image/png,image/jpeg,image/webp"></label><label><input id="se" type="checkbox"> Cargar clientes de ejemplo para ver cómo queda</label><button class="k" value="ok">Seguir</button><button value="later">Lo dejo para luego</button></form></dialog>
 <script>
 (()=>{
 const q=s=>document.querySelector(s),E=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -1314,22 +1359,61 @@ const slug=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
 let me=db.yo,cur,op=0,cli='',day=new Date();
-const b=document.createElement('button');b.id='ent';b.type='button';q('#pub').before(b);
-const head=()=>b.textContent=me?'Mi página':'Ingresar';head();
+const b=document.createElement('button');b.id='ent';b.type='button';b.className='pub';
+const w=document.createElement('div');w.style.cssText='display:flex;gap:8px';q('#pub').before(w);w.append(q('#pub'),b);
+const head=()=>{b.textContent=me?'Mi página':'Ingresar';q('#pf-in').hidden=!!me};head();
 b.onclick=()=>me?location.hash=me:q('#lg').showModal();
-document.addEventListener('click',e=>{if(!me&&e.target.closest('#pub')){e.preventDefault();e.stopImmediatePropagation();q('#lg').showModal()}},true);
-q('#lg').onclose=async()=>{if(q('#lg').returnValue!=='ok')return;const n=q('#lu').value.trim(),k=slug(n);if(!k)return;
- const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k+q('#lp').value)))].join('.');
- q('#lp').value='';q('#lg').returnValue='';
- if(db.u[k]&&db.u[k].h!==h)return alert('Contraseña incorrecta.');
- db.u[k]=db.u[k]||{n,h,ops:['En alquiler','En venta','Proyecto'],auto:{2:'Hola, gracias por escribir.',3:'Sí, sigue disponible.'},chats:{},ag:[],off:[],wd:[0],lap:30,de:'09:00',a:'18:00'};
- me=db.yo=k;save();head();location.hash=k};
+q('#pf-in').onclick=()=>q('#lg').showModal();
+document.addEventListener('submit',e=>{if(!me&&e.target.id==='pf'){e.preventDefault();e.stopImmediatePropagation();q('#lg').showModal()}},true);
+let nueva=false;
+const paso=(n)=>{nueva=n;q('#lt').textContent=n?'Crear cuenta':'Iniciar sesión';q('#lq').textContent=n?'Ya tienes cuenta?':'No tienes cuenta?';q('#lm').textContent=n?'Iniciar sesión':'Crear una cuenta';q('#le').textContent='';q('#lp').hidden=true;q('#lp').required=false;q('#lp').value=''};
+q('#lm').onclick=()=>paso(!nueva);
+q('#lx').onclick=()=>q('#lg').close();
+q('#lu').oninput=()=>paso(nueva);
+q('#lg').onclose=()=>{q('#lf').reset();paso(false)};
+q('#lgg').onclick=()=>q('#le').textContent='Google estará disponible al conectar la web con Supabase.';
+q('#lf').onsubmit=async e=>{e.preventDefault();const p=q('#lp'),mail=q('#lu').value.trim().toLowerCase(),err=t=>q('#le').textContent=t;
+ let k=Object.keys(db.u).find(x=>db.u[x].mail===mail);
+ if(p.hidden){if(nueva&&k)return err('Ese e-mail ya tiene cuenta.');if(!nueva&&!k)return err('No hay una cuenta con ese e-mail.');p.hidden=false;p.required=true;err('');return p.focus()}
+ const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(mail+p.value)))].join('.');
+ if(!nueva&&db.u[k].h!==h)return err('Contraseña incorrecta.');
+ if(nueva){const n=mail.split('@')[0],base=slug(n)||'usuario';k=base;for(let i=2;db.u[k];i++)k=base+i;db.u[k]={n,mail,h,ops:['En alquiler','En venta','Proyecto'],auto:{2:'Hola, gracias por escribir.',3:'Sí, sigue disponible.'},chats:{},ag:[],off:[],wd:[0],lap:30,de:'09:00',a:'18:00'}}
+ me=db.yo=k;save();head();q('#lg').close();location.hash=k;page()};
+let view='hoy';
+const ago=d=>{const m=(Date.now()-d)/6e4|0;return m<1?'ahora':m<60?'hace '+m+' min':m<1440?'hace '+(m/60|0)+' h':'hace '+(m/1440|0)+' d'};
+const tag=n=>(cur.ej||[]).includes(n)?' <small>Ejemplo</small>':'';
+function panel(){
+ const p=q('#pg'),all=Object.entries(cur.chats),wait=all.filter(([,l])=>l.length&&!l.at(-1).o);
+ let last;for(const[n,l]of all)l.forEach((m,i)=>{if(m.o&&i&&!l[i-1].o&&m.d&&(!last||m.d>last.d))last={n,d:m.d,s:(m.d-l[i-1].d)/1000}});
+ const hoy=iso(new Date()),man=iso(new Date(Date.now()+864e5));
+ const citas=cur.ag.filter(c=>c.f===hoy||c.f===man).sort((a,b)=>(a.f+a.i).localeCompare(b.f+b.i)).slice(0,3);
+ const real=(cur.ej||[]).length&&all.some(([n])=>!cur.ej.includes(n));
+ p.classList.add('dash');
+ p.innerHTML=`<nav><div class="f">${cur.logo?`<img src="${cur.logo}" alt="">`:''}<div><b>${E(cur.n)}</b><br><button data-a="web">Ver tu web</button></div></div>
+ <input id="find" placeholder="Buscar cliente (Ctrl K)"><button class="on">Hoy</button><button data-a="cli">Clientes ${wait.length?`(${wait.length})`:''}</button><button data-a="ag">Agenda</button><button data-a="cfg">Mi página</button><button data-a="out">Salir</button></nav>
+ <main><h1>Hoy</h1>
+ ${real?'<div class="card f">Ha llegado tu primer cliente de verdad. Quito los de ejemplo? <button class="k" data-a="noej">Quitar los ejemplos</button></div>':''}
+ ${last?`<div class="card">Contestado a ${E(last.n)} en ${last.s.toFixed(1)} s, ${ago(last.d)}</div>`:''}
+ <b>Te toca a ti</b><div class="card">${wait.slice(0,4).map(([n,l])=>`<button class="row" data-c="${E(n)}"><span>${E(n)}${tag(n)}</span><em>${E(l.at(-1).t)}</em><span>${ago(l.at(-1).d||Date.now())}</span></button>`).join('')||'Estás al día.'}</div>
+ <b>Citas de hoy y mañana</b><div class="card">${citas.map(c=>`<div class="row"><span>${c.f===hoy?'Hoy':'Mañana'} ${c.i}</span><span>${E(c.c)}${tag(c.c)}</span></div>`).join('')||'No tienes citas todavía.'}</div></main>`;
+}
+function setup(then){const d=q('#su');q('#sn').value=cur.n;q('#sl').value='';q('#se').checked=!cur.setup;d.returnValue='';
+ d.onclose=()=>{const c=cur;const fin=()=>{c.setup=1;save();page();then&&then()};
+  if(d.returnValue!=='ok')return fin();
+  c.n=q('#sn').value.trim()||c.n;
+  if(q('#se').checked&&!c.ej){const t=Date.now();c.ej=['Guillermo','Elena','Álvaro P.'].filter(n=>!c.chats[n]);['Pregunta por la financiación','Quiere visitar el departamento','El precio es negociable?'].forEach((x,i)=>{const n=['Guillermo','Elena','Álvaro P.'][i];if(c.ej.includes(n))c.chats[n]=[{t:x,o:false,d:t-(i+1)*864e5}]});c.ag.push({f:iso(new Date(t+864e5)),i:'13:00',z:'13:30',c:'Elena',ej:1})}
+  const file=q('#sl').files[0];if(!file)return fin();
+  const im=new Image();im.onload=()=>{const v=document.createElement('canvas');v.width=v.height=96;const k=Math.min(96/im.width,96/im.height),w=im.width*k,h=im.height*k;v.getContext('2d').drawImage(im,(96-w)/2,(96-h)/2,w,h);c.logo=v.toDataURL();URL.revokeObjectURL(im.src);fin()};im.onerror=fin;im.src=URL.createObjectURL(file)};
+ d.showModal()}
+document.addEventListener('click',e=>{const t=e.target.closest('#pub');if(!t||!me||db.u[me].setup)return;e.preventDefault();e.stopImmediatePropagation();cur=db.u[me];setup(()=>t.click())},true);
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'&&q('#find')){e.preventDefault();q('#find').focus()}});
 function page(){
  cur=db.u[location.hash.slice(1)];const p=q('#pg');p.hidden=!cur;if(!cur)return;
- const own=me===location.hash.slice(1),names=Object.keys(cur.chats);
+ const own=me===location.hash.slice(1),names=Object.keys(cur.chats);p.classList.remove('dash');
+ if(own&&view==='hoy')return panel();
  if(own&&!cur.chats[cli])cli=names[0]||'';
  const busca=[...document.querySelectorAll('.dd>button')].map(x=>x.textContent.trim()).join(', ');
- p.innerHTML=`<div class="f"><h1 style="flex:1;min-width:0">${E(cur.n)}</h1><button data-a="home">Inicio</button>${own?'<button data-a="ag" class="v">Agenda</button><button data-a="out">Salir</button>':''}</div>
+ p.innerHTML=`<div class="f">${cur.logo?`<img src="${cur.logo}" alt="">`:''}<h1 style="flex:1;min-width:0">${E(cur.n)}</h1><button data-a="home">Inicio</button>${own?'<button data-a="hoy">Volver a Hoy</button><button data-a="ag" class="v">Agenda</button><button data-a="out">Salir</button>':''}</div>
  <div class="f"><button data-a="prev" aria-label="Anterior">&lt;</button><b>${E(cur.ops[op%cur.ops.length])}</b><button data-a="next" aria-label="Siguiente">&gt;</button>${own?'<button data-a="add">Añadir opción</button>':''}</div>
  <div id="main"><section class="box"><h2>${E(cur.ops[op%cur.ops.length])}</h2><p>Tu búsqueda: ${E(busca||'sin filtros')}</p></section>
  <aside class="box" id="chat"><b>Escríbenos aquí</b>${own?`<select id="who">${names.map(n=>`<option ${n===cli?'selected':''}>${E(n)}</option>`).join('')}</select>`:''}<div id="msgs"></div>
@@ -1340,10 +1424,15 @@ function page(){
 }
 function msgs(){q('#msgs').innerHTML=(cur.chats[cli]||[]).slice(-12).map((m,i,l)=>`<div class="m ${m.o===(me===location.hash.slice(1))?'yo':''}">${E(m.t)}${m.p&&!m.ok&&me!==location.hash.slice(1)?` <button data-ok="${cur.chats[cli].length-l.length+i}">Aceptar</button>`:''}${m.ok?' (agendado)':''}</div>`).join('')}
 function send(t,p){const own=me===location.hash.slice(1);if(!t)return;
- if(!own&&!cli){cli=(prompt('¿Cuál es tu nombre?')||'').trim();if(!cli)return}
+ if(!own&&!cli){cli=(prompt('Cuál es tu nombre?')||'').trim();if(!cli)return}
  if(!cli)return alert('Aún no hay clientes que te hayan escrito.');
- (cur.chats[cli]=cur.chats[cli]||[]).push({t,o:own,p});save();q('#tx').value='';msgs()}
+ (cur.chats[cli]=cur.chats[cli]||[]).push({t,o:own,p,d:Date.now()});save();q('#tx').value='';msgs()}
 q('#pg').onclick=e=>{const t=e.target.closest('button');if(!t)return;const a=t.dataset.a;
+ if(t.dataset.c){cli=t.dataset.c;view='chat';return page()}
+ if(a==='cli'||a==='web'){view='chat';return page()}
+ if(a==='hoy'){view='hoy';return page()}
+ if(a==='cfg')return setup();
+ if(a==='noej'){cur.ej.forEach(n=>delete cur.chats[n]);cur.ag=cur.ag.filter(c=>!c.ej);cur.ej=[];save();return page()}
  if(t.dataset.k)return send(cur.auto[t.dataset.k]);
  if(t.dataset.ok){const m=cur.chats[cli][t.dataset.ok];
   if(cur.ag.some(x=>x.f===m.p.f&&m.p.i<x.z&&m.p.z>x.i))return alert('Ese horario ya está ocupado.');
@@ -1352,14 +1441,14 @@ q('#pg').onclick=e=>{const t=e.target.closest('button');if(!t)return;const a=t.d
  if(a==='prop'){const f=q('#fd').value,i=q('#h1').value,z=q('#h2').value;if(!f||!i||z<=i)return alert('Elige fecha y un rango válido.');send(`Propuesta: ${f}, de ${i} a ${z} (${tz})`,{f,i,z})}
  if(a==='prev'||a==='next'){op=(op+(a==='next'?1:cur.ops.length-1))%cur.ops.length;page()}
  if(a==='add'){const n=prompt('Nueva opción');if(n){cur.ops.push(n);save();page()}}
- if(a==='edit'){const i=prompt('¿Qué número quieres editar? (2 a 9)');if(/^[2-9]$/.test(i)){const v=prompt('Mensaje '+i,cur.auto[i]||'');if(v!==null){cur.auto[i]=v;save();page()}}}
+ if(a==='edit'){const i=prompt('Qué número quieres editar? (2 a 9)');if(/^[2-9]$/.test(i)){const v=prompt('Mensaje '+i,cur.auto[i]||'');if(v!==null){cur.auto[i]=v;save();page()}}}
  if(a==='home')location.hash='';
  if(a==='out'){me=db.yo='';save();head();page()}
  if(a==='ag'){agenda();q('#ag').showModal()}
 };
 q('#pg').onchange=e=>{if(e.target.id==='who'){cli=e.target.value;msgs()}};
-q('#pg').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='tx')send(e.target.value.trim())};
-document.addEventListener('keydown',e=>{if(cur&&me===location.hash.slice(1)&&/^[2-9]$/.test(e.key)&&!/INPUT|SELECT/.test(e.target.tagName)&&!q('#ag').open)send(cur.auto[e.key])});
+q('#pg').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='find'){const n=Object.keys(cur.chats).find(n=>n.toLowerCase().includes(e.target.value.toLowerCase()));if(n){cli=n;view='chat';page()}}if(e.key==='Enter'&&e.target.id==='tx')send(e.target.value.trim())};
+document.addEventListener('keydown',e=>{if(cur&&me===location.hash.slice(1)&&/^[2-9]$/.test(e.key)&&!/INPUT|SELECT/.test(e.target.tagName)&&!q('#ag').open&&q('#tx'))send(cur.auto[e.key])});
 const min=s=>+s.slice(0,2)*60+ +s.slice(3),hm=n=>String(n/60|0).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 function agenda(){
  const l=new Date(day);l.setDate(l.getDate()-(l.getDay()+6)%7);
@@ -1382,7 +1471,7 @@ q('#ag').onclick=e=>{const t=e.target.closest('button');if(!t)return;const{g,w,f
  if(f)c.off=c.off.includes(f)?c.off.filter(x=>x!==f):[...c.off,f];
  save();agenda()};
 q('#ag').onchange=e=>{const{id,value}=e.target;if(!value||id[0]==='c')return;if(id==='ir')day=new Date(value+'T12:00');else cur[id]=value;save();agenda()};
-addEventListener('hashchange',()=>{op=0;cli='';page()});page();
+addEventListener('hashchange',()=>{op=0;cli='';view='hoy';page()});page();
 })();
 </script>
 </body>
