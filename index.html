@@ -1371,7 +1371,7 @@ b.onclick=()=>me?location.hash=me:q('#lg').showModal();
 q('#pf-in').onclick=()=>q('#lg').showModal();
 document.addEventListener('submit',e=>{if(!me&&e.target.id==='pf'){e.preventDefault();e.stopImmediatePropagation();q('#lg').showModal()}},true);
 let nueva=false;
-const sb=window.supabase&&supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce'}});
+const sb=window.supabase&&supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'implicit'}});
 const vuelve=location.origin+location.pathname,venia=location.search.includes('code=');
 const aviso=t=>q('#le').textContent=t;
 const paso=n=>{nueva=n;q('#lt').textContent=n?'Crear cuenta':'Iniciar sesión';q('#lq').textContent=n?'Ya tienes cuenta?':'No tienes cuenta?';q('#lm').textContent=n?'Iniciar sesión':'Crear una cuenta';aviso('')};
@@ -1383,7 +1383,7 @@ q('#lgg').onclick=async()=>{if(!sb)return aviso('No se pudo cargar el ingreso. R
 q('#lf').onsubmit=async e=>{e.preventDefault();if(!sb)return aviso('No se pudo cargar el ingreso. Recarga la página.');
  aviso('Enviando...');
  const{error}=await sb.auth.signInWithOtp({email:q('#lu').value.trim(),options:{emailRedirectTo:vuelve}});
- aviso(error?(error.status===429?'Demasiados intentos. Espera un momento.':'No se pudo enviar el correo.'):'Revisa tu correo y abre el enlace en este mismo navegador.')};
+ aviso(error?(error.status===429?((s)=>s?'Espera '+s[1]+' segundos y vuelve a intentar.':'Se llegó al límite de correos. Vuelve a intentar en 1 hora o usa Google.')(/after (\d+) second/.exec(error.message)):'No se pudo enviar el correo.'):'Revisa tu correo y pulsa el enlace para ingresar. Mira también en spam.')};
 function sesion(u){
  if(!u){if(me){me=db.yo='';save();head();page()}return}
  const mail=u.email.toLowerCase();let k=Object.keys(db.u).find(x=>db.u[x].mail===mail);
