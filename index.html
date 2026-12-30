@@ -122,7 +122,7 @@ NOTAS DEL ARCHIVO (todas las notas van aquí arriba)
 
 22. CUENTAS Y PANEL (bloque al final del archivo, antes de </body>): botón Ingresar (#ent) a la derecha de Publicar; ventana de ingreso (#lg); aviso dentro de Publicar (#pf-in), sin sesión no se envía;
    personalizar página (#su); panel "Hoy", solo para quien publica (panel()); página propia en la dirección #nombre (page()); chat interno con automáticos 2 al 9; agenda (#ag, agenda()).
-   INGRESO: real, con Supabase Auth (enlace al correo y Google; símbolo: google-g.png). Solo quien busca no necesita cuenta.
+   INGRESO: real, con Supabase Auth (enlace al correo y Google; símbolo: letra G verde). Solo quien busca no necesita cuenta.
    PRUEBA: páginas, chats y agenda aún se guardan en este navegador (localStorage hh_x). Falta que la función publicar verifique la sesión.
 
 23. MODO OSCURO (es la intención de toda la web): al mejorar o añadir código, todo se hace en modo oscuro con los 3 colores de la nota 2: fondo negro #1a1a1a,
@@ -138,7 +138,7 @@ NOTAS DEL ARCHIVO (todas las notas van aquí arriba)
 <meta name="color-scheme" content="dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=Google+Sans:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
 :root{
@@ -1341,17 +1341,28 @@ dialog.x{background:var(--negro);color:var(--blanco);border:1px solid var(--line
 #lg .o{display:flex;align-items:center;gap:14px}#lg .o::before,#lg .o::after{content:"";flex:1;border-top:1px solid var(--linea)}
 @media(max-width:720px){#pg.dash{grid-template:auto minmax(0,1fr)/1fr}.dash nav{flex-direction:row;flex-wrap:wrap}
 #main{grid-template-columns:1fr;grid-template-rows:1fr 1.4fr}}
+/* Espaciado de la ventana de ingreso */
+#lg{padding:28px 36px 44px;border-radius:28px}
+#lg form{gap:0}
+#lg #lt{margin-bottom:16px;font-size:30px;line-height:1.2}
+#lg .nv{margin-top:18px;text-align:center;font-size:14px;opacity:.7}
+#lg #lgg{margin-top:28px}
+#lg .o{margin:28px 0}
+#lg #le{margin-top:10px}
+#lg .k{margin-top:14px}
+@media(max-width:420px){#lg{padding:20px 20px 32px}}
 </style>
 <div id="pg" class="x" hidden></div>
 <dialog id="lg"><form id="lf">
 <button type="button" id="lx" class="pf-x" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-<p><span id="lq">No tienes cuenta?</span> <button type="button" id="lm">Crear una cuenta</button></p>
+<button type="button" id="lgg"><b aria-hidden="true" style="font-family:'Google Sans',Arial,sans-serif;font-weight:700;color:var(--verde);font-size:24px">G</b>Continuar con Google</button>
+<div class="o">O</div>
 <h2 id="lt">Iniciar sesión</h2>
 <input id="lu" type="email" placeholder="Ingresa tu e-mail" aria-label="E-mail" required maxlength="80">
 <p id="le" role="alert"></p>
+<div id="lts"></div>
 <button class="k">Continuar</button>
-<div class="o">O</div>
-<button type="button" id="lgg"><img src="google-g.png" alt="" onerror="this.remove()">Continuar con Google</button>
+<p class="nv">Si eres nuevo, tu cuenta se crea sola.</p>
 </form></dialog>
 <dialog id="ag" class="x"></dialog>
 <dialog id="su"><form method="dialog"><label>Cómo se llama?<input id="sn" maxlength="40" placeholder="El nombre que verán tus clientes"></label><label>Logo (opcional)<input id="sl" type="file" accept="image/png,image/jpeg,image/webp"></label><label><input id="se" type="checkbox"> Cargar clientes de ejemplo para ver cómo queda</label><button class="k" value="ok">Seguir</button><button value="later">Lo dejo para luego</button></form></dialog>
@@ -1370,19 +1381,25 @@ const head=()=>{b.textContent=me?'Mi página':'Ingresar';q('#pf-in').hidden=!!me
 b.onclick=()=>me?location.hash=me:q('#lg').showModal();
 q('#pf-in').onclick=()=>q('#lg').showModal();
 document.addEventListener('submit',e=>{if(!me&&e.target.id==='pf'){e.preventDefault();e.stopImmediatePropagation();q('#lg').showModal()}},true);
-let nueva=false;
 const sb=window.supabase&&supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'implicit'}});
 const vuelve=location.origin+location.pathname,venia=location.search.includes('code=');
 const aviso=t=>q('#le').textContent=t;
-const paso=n=>{nueva=n;q('#lt').textContent=n?'Crear cuenta':'Iniciar sesión';q('#lq').textContent=n?'Ya tienes cuenta?':'No tienes cuenta?';q('#lm').textContent=n?'Iniciar sesión':'Crear una cuenta';aviso('')};
-q('#lm').onclick=()=>paso(!nueva);
 q('#lx').onclick=()=>q('#lg').close();
-q('#lg').onclose=()=>{q('#lf').reset();paso(false)};
+q('#lg').onclose=()=>{q('#lf').reset();aviso('')};
 q('#lgg').onclick=async()=>{if(!sb)return aviso('No se pudo cargar el ingreso. Recarga la página.');
  const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:vuelve}});if(error)aviso('No se pudo abrir Google.')};
+/* CAPTCHA (Turnstile) del ingreso por e-mail */
+let lToken=null,lId=null;
+const captcha=(n=0)=>{if(!q('#lg').open)return;if(!window.turnstile){if(n<50)setTimeout(()=>captcha(n+1),200);return}
+ if(lId!==null){lToken=null;turnstile.reset(lId);return}
+ lId=turnstile.render('#lts',{sitekey:TS_SITEKEY,theme:'dark',language:'es',appearance:'interaction-only',
+  callback:t=>{lToken=t},'expired-callback':()=>{lToken=null},'error-callback':()=>{lToken=null;aviso('No se pudo verificar. Recarga la página.')}})};
+new MutationObserver(()=>captcha()).observe(q('#lg'),{attributes:true,attributeFilter:['open']});
 q('#lf').onsubmit=async e=>{e.preventDefault();if(!sb)return aviso('No se pudo cargar el ingreso. Recarga la página.');
+ if(!lToken)return aviso('Estamos verificando que eres una persona. Espera un momento y vuelve a pulsar Continuar.');
  aviso('Enviando...');
- const{error}=await sb.auth.signInWithOtp({email:q('#lu').value.trim(),options:{emailRedirectTo:vuelve}});
+ const{error}=await sb.auth.signInWithOtp({email:q('#lu').value.trim(),options:{emailRedirectTo:vuelve,captchaToken:lToken}});
+ captcha();
  aviso(error?(error.status===429?((s)=>s?'Espera '+s[1]+' segundos y vuelve a intentar.':'Se llegó al límite de correos. Vuelve a intentar en 1 hora o usa Google.')(/after (\d+) second/.exec(error.message)):'No se pudo enviar el correo.'):'Revisa tu correo y pulsa el enlace para ingresar. Mira también en spam.')};
 function sesion(u){
  if(!u){if(me){me=db.yo='';save();head();page()}return}
