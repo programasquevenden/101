@@ -1351,6 +1351,7 @@ dialog.x{background:var(--negro);color:var(--blanco);border:1px solid var(--line
 #lg #le{margin-top:10px}
 #lg .k{margin-top:14px}
 @media(max-width:420px){#lg{padding:20px 20px 32px}}
+#lg #lts:not(:empty){margin-top:20px}
 </style>
 <div id="pg" class="x" hidden></div>
 <dialog id="lg"><form id="lf">
@@ -1360,9 +1361,9 @@ dialog.x{background:var(--negro);color:var(--blanco);border:1px solid var(--line
 <h2 id="lt">Iniciar sesión</h2>
 <input id="lu" type="email" placeholder="Ingresa tu e-mail" aria-label="E-mail" required maxlength="80">
 <p id="le" role="alert"></p>
-<div id="lts"></div>
 <button class="k">Continuar</button>
 <p class="nv">Si eres nuevo, tu cuenta se crea sola.</p>
+<div id="lts"></div>
 </form></dialog>
 <dialog id="ag" class="x"></dialog>
 <dialog id="su"><form method="dialog"><label>Cómo se llama?<input id="sn" maxlength="40" placeholder="El nombre que verán tus clientes"></label><label>Logo (opcional)<input id="sl" type="file" accept="image/png,image/jpeg,image/webp"></label><label><input id="se" type="checkbox"> Cargar clientes de ejemplo para ver cómo queda</label><button class="k" value="ok">Seguir</button><button value="later">Lo dejo para luego</button></form></dialog>
@@ -1392,7 +1393,7 @@ q('#lgg').onclick=async()=>{if(!sb)return aviso('No se pudo cargar el ingreso. R
 let lToken=null,lId=null;
 const captcha=(n=0)=>{if(!q('#lg').open)return;if(!window.turnstile){if(n<50)setTimeout(()=>captcha(n+1),200);return}
  if(lId!==null){lToken=null;turnstile.reset(lId);return}
- lId=turnstile.render('#lts',{sitekey:TS_SITEKEY,theme:'dark',language:'es',appearance:'interaction-only',
+ lId=turnstile.render('#lts',{sitekey:TS_SITEKEY,theme:'dark',language:'es',appearance:'interaction-only',size:'flexible',
   callback:t=>{lToken=t},'expired-callback':()=>{lToken=null},'error-callback':()=>{lToken=null;aviso('No se pudo verificar. Recarga la página.')}})};
 new MutationObserver(()=>captcha()).observe(q('#lg'),{attributes:true,attributeFilter:['open']});
 q('#lf').onsubmit=async e=>{e.preventDefault();if(!sb)return aviso('No se pudo cargar el ingreso. Recarga la página.');
