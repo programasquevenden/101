@@ -606,7 +606,7 @@ async function cargarPublicadas(){
   }catch(e){console.warn('No se pudieron cargar los anuncios publicados',e)}
 }
 const estado={op:'alquiler',tipo:'Departamento',mon:'PEN',desde:0,hasta:0,zona:null,zonaNombre:'',mf:{sup:0,dorm:0,ban:0,est:0},orden:-1}; // orden: -1 = mayor precio (por defecto), 1 = menor precio
-let fav=new Set(), mapa=null, capa=null, marcas={}, visibles=[], selId=null;
+let fav=new Set(), soloFav='', mapa=null, capa=null, marcas={}, visibles=[], selId=null;
 
 /* mapa real: Leaflet + mapa estándar de OpenStreetMap (colores normales, calles y nombres), todo el mundo */
 function iniciarMapa(){
@@ -703,17 +703,22 @@ const valorEn=(p,m)=>{const usd=p.mon==='US$';return m==='USD'?(usd?p.precio:p.p
 const monSim=()=>estado.mon==='USD'?'US$':'S/';
 const pv=p=>redondear(valorEn(p,estado.mon),estado.mon);
 const precioTxt=p=>`${monSim()} ${fmt(pv(p))}`;
+try{fav=new Set(JSON.parse(localStorage.hh_fav||'[]'))}catch(_){}
+const firmaFiltros=()=>JSON.stringify([estado.op,estado.tipo,estado.mon,estado.desde,estado.hasta,estado.zonaNombre,estado.mf]);
 function render(){
   const {op,tipo,desde,hasta,mon,mf}=estado, zona=estado.zona;
   const r=props.filter(p=>p.op===op&&p.tipo===tipo&&(!desde||valorEn(p,mon)>=desde)&&(!hasta||valorEn(p,mon)<=hasta)&&(!zona||zona.contains([p.lat,p.lng]))&&p.m2>=mf.sup&&(p.dorm||0)>=mf.dorm&&(p.ban||0)>=mf.ban&&(p.est||0)>=mf.est);
+  if(soloFav&&soloFav!==firmaFiltros())soloFav=''; // al cambiar un filtro se sale de Favoritos
+  if(soloFav)r.splice(0,r.length,...props.filter(p=>fav.has(p.id)));
   r.sort((a,b)=>(a.precio-b.precio)*estado.orden);
   visibles=r;
   if(!r.some(x=>x.id===selId))selId=r.length?r[0].id:null;
   const may=t=>t.charAt(0).toUpperCase()+t.slice(1); // primera letra de cada elemento elegido en mayúscula
   const nom=may(r.length===1?tipo:plural[tipo]);
   $('#titulo').textContent=`${r.length} ${nom} en ${may(op)} en ${zona?may(estado.zonaNombre||'esta zona'):'América'}`;
+  if(soloFav)$('#titulo').innerHTML=`Favoritos (${r.length}) <button type="button" id="ver-todos">Ver todos</button>`;
   $('#list').innerHTML=r.length?r.map(p=>cardHTML(p,false)).join(''):
-    `<div class="vacio">No hay propiedades con estos filtros.</div>`;
+    `<div class="vacio">${soloFav?'Aún no tienes favoritos. Toca el corazón de un anuncio para guardarlo.':'No hay propiedades con estos filtros.'}</div>`;
   pintar(r);
   mostrarSel(false);
 }
@@ -993,7 +998,10 @@ iniciarMapa();render();cargarPublicadas();
 // favoritos: funciona en la tarjeta de arriba y en las de abajo
 document.addEventListener('click',e=>{const h=e.target.closest('.heart');if(!h)return;
   const id=+h.closest('.card').dataset.pid;fav.has(id)?fav.delete(id):fav.add(id);
-  document.querySelectorAll(`.card[data-pid="${id}"] .heart`).forEach(x=>x.setAttribute('aria-pressed',fav.has(id)))});
+  document.querySelectorAll(`.card[data-pid="${id}"] .heart`).forEach(x=>x.setAttribute('aria-pressed',fav.has(id)));
+  try{localStorage.hh_fav=JSON.stringify([...fav])}catch(_){}
+  if(soloFav)render()});
+document.addEventListener('click',e=>{if(e.target.closest('#ver-todos')){soloFav='';render()}});
 // al pasar por una tarjeta de la lista se resalta su pin en el mapa
 $('#list').addEventListener('pointerover',e=>{const c=e.target.closest('.card');if(c&&!(e.relatedTarget&&c.contains(e.relatedTarget)))resaltar(c.dataset.id,true)});
 $('#list').addEventListener('pointerout',e=>{const c=e.target.closest('.card');if(c&&!(e.relatedTarget&&c.contains(e.relatedTarget)))resaltar(c.dataset.id,false)});
@@ -1295,7 +1303,26 @@ document.addEventListener('keydown',e=>{
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
-#ent{padding:0 18px}
+#ent.pub{padding:0 18px}
+/* avatar y tarjeta de cuenta */
+#cta{position:relative;align-items:center}
+.av{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:var(--verde);color:var(--negro);font:800 18px/1 var(--display)}
+button.av{cursor:pointer;transition:box-shadow .15s}
+button.av:hover,button.av[aria-expanded="true"]{box-shadow:0 0 0 4px var(--verde-t)}
+#cm{position:absolute;top:calc(100% + 12px);right:0;z-index:1500;width:min(328px,calc(100vw - 32px));padding:8px;background:#212422;border:1px solid var(--linea);border-radius:22px;corner-shape:squircle;box-shadow:0 24px 60px -20px rgba(0,0,0,.9)}
+#cm[hidden]{display:none}
+.cm-u{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:8px;background:var(--verde-t);border-radius:16px;corner-shape:squircle}
+.cm-u .av{width:44px;height:44px;font-size:21px}
+.cm-u div{min-width:0;display:grid;line-height:1.35}
+.cm-u b,.cm-u small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cm-u b{font-size:16px}.cm-u small{font-size:13px;color:var(--suave)}
+.cm-l{display:grid;gap:2px}
+.cm-l button{display:flex;align-items:center;gap:14px;width:100%;height:46px;padding:0 14px;border:0;border-radius:14px;corner-shape:squircle;background:none;color:var(--blanco);font:500 16px var(--body);text-align:left;cursor:pointer}
+.cm-l button:hover,.cm-l button:focus-visible{background:rgba(232,253,237,.08)}
+.cm-l svg{width:20px;height:20px;flex:none;color:var(--verde)}
+.cm-s{margin-top:8px;padding-top:8px;border-top:1px solid var(--linea)}
+.cm-s button,.cm-s svg{color:#ff9b93}
+#ver-todos{margin-left:10px;padding:4px 14px;border:1px solid var(--linea);border-radius:14px;corner-shape:squircle;background:none;font:600 14px var(--body);cursor:pointer;vertical-align:middle}
 #pg{position:fixed;inset:0;z-index:2000;background:var(--negro);display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:12px;padding:16px;height:100dvh;overflow:hidden}
 #pg[hidden]{display:none}
 #pg h1{margin:0;font:700 clamp(22px,4vw,40px) var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1376,10 +1403,34 @@ const slug=s=>s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
 let me=db.yo,cur,op=0,cli='',day=new Date();
-const b=document.createElement('button');b.id='ent';b.type='button';b.className='pub';
+const b=document.createElement('button');b.id='ent';b.type='button';
 const w=document.createElement('div');w.style.cssText='display:flex;gap:8px';q('#pub').before(w);w.append(q('#pub'),b);
-const head=()=>{b.textContent=me?'Mi página':'Ingresar';q('#pf-in').hidden=!!me};head();
-b.onclick=()=>me?location.hash=me:q('#lg').showModal();
+const ico=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+w.id='cta';
+const menu=document.createElement('div');menu.id='cm';menu.hidden=true;w.append(menu);
+const abrir=v=>{menu.hidden=!v;b.setAttribute('aria-expanded',v)};
+const head=()=>{
+ abrir(false);q('#pf-in').hidden=!!me;
+ if(!me){b.className='pub';b.textContent='Ingresar';b.removeAttribute('aria-label');b.removeAttribute('aria-expanded');menu.innerHTML='';return}
+ const u=db.u[me],ini=E((u.mail||u.n).charAt(0).toUpperCase());
+ b.className='av';b.textContent=(u.mail||u.n).charAt(0).toUpperCase();b.setAttribute('aria-label','Abrir mi cuenta');b.setAttribute('aria-expanded','false');
+ menu.innerHTML=`<div class="cm-u"><span class="av" aria-hidden="true">${ini}</span><div><b>${E(u.n)}</b><small>${E(u.mail||'')}</small></div></div>
+ <div class="cm-l">
+  <button type="button" data-m="pub">${ico('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>')}Mis publicaciones</button>
+  <button type="button" data-m="con">${ico('<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M18 15c2.5.6 4 2.6 4 6"/>')}Mis contactos</button>
+  <button type="button" data-m="fav">${ico('<path d="M12 20s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.1-8 11-8 11z"/>')}Favoritos</button>
+ </div>
+ <div class="cm-l cm-s"><button type="button" data-m="out">${ico('<path d="M10 4H5v16h5"/><path d="M15 8l4 4-4 4M19 12H9"/>')}Cerrar sesión</button></div>`;
+};head();
+b.onclick=()=>me?abrir(menu.hidden):q('#lg').showModal();
+document.addEventListener('click',e=>{if(!w.contains(e.target))abrir(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){abrir(false);b.focus()}});
+menu.onclick=e=>{const t=e.target.closest('button');if(!t)return;const m=t.dataset.m;abrir(false);
+ if(m==='pub')location.hash=me; // lo mismo que hacía el botón Mi página
+ if(m==='con'){history.pushState(null,'','#'+me);op=0;cli='';view='chat';page()}
+ if(m==='fav'){soloFav=firmaFiltros();render();scrollTo({top:0,behavior:'smooth'})}
+ if(m==='out'){sb&&sb.auth.signOut();me=db.yo='';save();head();page()}
+};
 q('#pf-in').onclick=()=>q('#lg').showModal();
 document.addEventListener('submit',e=>{if(!me&&e.target.id==='pf'){e.preventDefault();e.stopImmediatePropagation();q('#lg').showModal()}},true);
 const sb=window.supabase&&supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'implicit'}});
